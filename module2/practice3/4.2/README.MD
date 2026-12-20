@@ -130,23 +130,22 @@ char* dequeue_exact(PriorityQueue* queue, unsigned char priority) {
     return result;
 }
 ```
-### **Алгоритм извлечения элемента с приоритетом >= заданного:**
-1. Перебираем приоритеты от min_priority до 255
+### **Алгоритм извлечения элемента с приоритетом не ниже заданного:**
+Приоритет - целое 0..255, где 0 — самый высокий, 255 - самый низкий. 
+1. Перебираем приоритеты от 0 до min_priority включительно (от самого важного к менее важным)
 2. Для каждого приоритета вызываем dequeue_exact
 3. Как только нашли элемент - возвращаем его
 4. Если ничего не нашли - возвращаем NULL
 
 ```c
 char* dequeue_min_priority(PriorityQueue* queue, unsigned char min_priority) {
-    // Перебираем приоритеты от min_priority до 255
-    for (int i = min_priority; i < MAX_PRIORITY; ++i) {
+    // Перебираем приоритеты от самого важного (0) к менее важным.
+    for (int i = 0; i <= (int)min_priority; ++i) {
         // Пытаемся извлечь элемент с приоритетом i
         char* result = dequeue_exact(queue, i);
-        
         // Если нашли элемент - возвращаем его
         if (result) return result;
     }
-    
     // Ничего не нашли - возвращаем NULL
     return NULL;
 }
@@ -164,11 +163,9 @@ char* dequeue_any(PriorityQueue* queue) {
     for (int i = 0; i < MAX_PRIORITY; ++i) {
         // Пытаемся извлечь элемент с приоритетом i
         char* result = dequeue_exact(queue, i);
-        
         // Если нашли элемент - возвращаем его
         if (result) return result;
     }
-    
     // Ничего не нашли - возвращаем NULL
     return NULL;
 }
@@ -210,36 +207,45 @@ void run_demo() {
     PriorityQueue queue;
     init_queue(&queue);
 
-    // Добавляем сообщения с различными приоритетами
-    enqueue(&queue, "Сообщение A (prio 10)", 10);
-    enqueue(&queue, "Сообщение B (prio 5)", 5);
-    enqueue(&queue, "Сообщение C (prio 250)", 250);
-    enqueue(&queue, "Сообщение D (prio 5)", 5);
-    enqueue(&queue, "Сообщение E (prio 200)", 200);
+    // Кладём 5 сообщений с разными приоритетами
+    printf("=== Добавляем сообщения A, B, C, D, E (меньше число = важнее) ===\n");
+    enqueue(&queue, "Сообщение A (prio 10)",  10);  
+    enqueue(&queue, "Сообщение B (prio 5)",   5);   
+    enqueue(&queue, "Сообщение C (prio 250)", 250); 
+    enqueue(&queue, "Сообщение D (prio 5)",   5);   
+    enqueue(&queue, "Сообщение E (prio 200)", 200); 
+    print_queue(&queue);         // покажем исходный набор
 
-    // Извлекаем самый приоритетный элемент
-    printf("Извлечение любого элемента:\n");
+    // извлекаем первый в очереди = самый важный (5 -> B)
+    printf("dequeue_any: первый в очереди\n");
     char* msg = dequeue_any(&queue);
     if (msg) { printf("-> %s\n", msg); free(msg); }
+    printf("Осталось в очереди:\n");
+    print_queue(&queue);  // видно A, C, D, E без извлечения
 
-    // Извлекаем все элементы с приоритетом >= 100
-    printf("Извлечение с приоритетом >= 100:\n");
-    while ((msg = dequeue_min_priority(&queue, 100)) != NULL) {
+    // извлекаем приоритет не ниже заданного (D(5) и A(10))
+    printf("dequeue_min_priority(10): приоритет не ниже 10\n");
+    while ((msg = dequeue_min_priority(&queue, 5)) != NULL) {
         printf("-> %s\n", msg);
         free(msg);
     }
+    printf("Осталось в очереди:\n");
+    print_queue(&queue);   // видно C, E
 
-
-    // Извлекаем все элементы с приоритетом 5
-    printf("Извлечение с приоритетом 5:\n");
-    while ((msg = dequeue_exact(&queue, 5)) != NULL) {
+    // извлекаем строго приоритет 200
+    printf("dequeue_exact(200): приоритет строго 200\n");
+    while ((msg = dequeue_exact(&queue, 200)) != NULL) {
         printf("-> %s\n", msg);
         free(msg);
     }
+    printf("Осталось в очереди:\n");
+    print_queue(&queue);              // видно C
 
-    // Очищаем оставшиеся элементы
-    printf("Очистка оставшихся элементов...\n");
-    free_queue(&queue);
+    // освобождаем то, что осталось
+    printf("\n=== Очистка очереди ===\n");
+    free_queue(&queue);               // здесь освобождает C
+    printf("Очередь пуста:\n");
+    print_queue(&queue);              // (пусто)
 }
 ```
 
@@ -429,10 +435,9 @@ static void test_enqueue_fifo() {
 
 ### **ТЕСТ 3: DEQUEUE_ANY (ИЗВЛЕЧЕНИЕ ПО ПРИОРИТЕТУ)**
 
-Проверяем функцию dequeue_any: элементы извлекаются в порядке возрастания приоритета   
-(0 - самый высокий приоритет, 255 - самый низкий)
-Добавляем элементы с приоритетами: 100, 10, 50, 1, 200
-Ожидаемый порядок извлечения: 1, 10, 50, 100, 200
+Проверяем функцию dequeue_any: элементы извлекаются в порядке возрастания числового приоритета, то есть от самого важного к самому неважному
+(конвенция: меньше число = важнее; 0 -самый высокий, 255 - самый низкий)
+Добавляем: 100, 10, 50, 1, 200 → ожидаемый порядок: 1, 10, 50, 100, 200
 
 Алгоритм dequeue_any:
 + Перебираем heads[0], heads[1], heads[2], ...
@@ -504,7 +509,7 @@ static void test_dequeue_any_priority() {
 Добавляем: "Prio 5-A", "Prio 5-B" (оба с приоритетом 5)   
 dequeue_exact(5) должен вернуть "A", потом "B", потом NULL   
 
-Часть B: dequeue_min_priority (приоритет >= заданного)   
+Часть B: dequeue_min_priority (приоритет не ниже заданного)   
 Добавляем: "Prio 20", "Prio 50"   
 dequeue_min_priority(15) должен найти первый элемент с prio >= 15   
 Перебираем: 15, 16, ..., 20 (нашли!) -> возвращаем "Prio 20"   
@@ -543,22 +548,37 @@ static void test_special_dequeue() {
     char* msg3 = dequeue_exact(&queue, 5);
     ASSERT_NULL(msg3, "exact(5) -> NULL (больше нет)");
     
-    printf("\n=== Часть B: dequeue_min_priority (>= заданного) ===\n");
-    printf("Извлекаем с приоритетом >= 15:\n");
-    printf("  Ищем: 15, 16, ..., 20 (нашли!)\n\n");
     
-    // Извлекаем первый элемент с приоритетом >= 15
+    printf("\n=== Часть B: dequeue_min_priority (не ниже заданного) ===\n");
+    printf("Конвенция: меньше число = важнее.\n");
+    printf("min_priority(X) ищет среди приоритетов 0..X (важнее или равно X),\n");
+    printf("и берёт самый важный (наименьший номер) из подходящих.\n\n");
+    printf("В очереди остались: Prio 20, Prio 50.\n\n");
+
+    // (1) Порог 15: ни 20, ни 50 не подходят — оба > 15
+    printf("1. dequeue_min_priority(15) — порог слишком мал:\n");
+    printf("   Ищем среди 0..15. Prio 20 и Prio 50 > 15, не подходят.\n");
     char* msg4 = dequeue_min_priority(&queue, 15);
-    if (msg4) { ASSERT_STR_EQ("Prio 20", msg4, "min_priority(15) -> 20"); free(msg4); }
-    
-    printf("\nИзвлекаем с приоритетом >= 100:\n");
-    printf("  Ищем: 100, 101, ..., 255 (все пустые)\n\n");
-    
-    // Пытаемся извлечь элемент с приоритетом >= 100 (его нет)
+    ASSERT_NULL(msg4, "min_priority(15) -> NULL (ничего <= 15)");
+
+    // (2) Порог 100: подходят оба, но берётся самый важный — 20 (20 < 50)
+    printf("\n2. dequeue_min_priority(100) — 1-й вызов:\n");
+    printf("   Ищем среди 0..100. Подходят оба: 20 и 50.\n");
+    printf("   Берётся самый важный = Prio 20 (20 < 50).\n");
     char* msg5 = dequeue_min_priority(&queue, 100);
-    ASSERT_NULL(msg5, "min_priority(100) -> NULL");
-    
-    free_queue(&queue);
+    if (msg5) { ASSERT_STR_EQ("Prio 20", msg5, "min_priority(100) -> Prio 20"); free(msg5); }
+
+    // (3) Порог 100: остался только 50
+    printf("\n3. dequeue_min_priority(100) — 2-й вызов:\n");
+    printf("   Остался только Prio 50. Он <= 100, подходит.\n");
+    char* msg6 = dequeue_min_priority(&queue, 100);
+    if (msg6) { ASSERT_STR_EQ("Prio 50", msg6, "min_priority(100) -> Prio 50"); free(msg6); }
+
+    // (4) Очередь пуста
+    printf("\n4. dequeue_min_priority(100) — 3-й вызов:\n");
+    printf("   Очередь пуста.\n");
+    char* msg7 = dequeue_min_priority(&queue, 100);
+    ASSERT_NULL(msg7, "min_priority(100) -> NULL (пусто)");
 }
 ```
 
@@ -570,7 +590,7 @@ static void test_special_dequeue() {
 Проверяем:   
 dequeue_any(&queue) должен вернуть NULL   
 dequeue_exact(&queue, 5) должен вернуть NULL   
-dequeue_min_priority(&queue, 0) должен вернуть NULL   
+dequeue_min_priority(&queue, 0) ищем только приоритет 0, чередь пуста -> NULL.
 
 ```c
 static void test_empty_queue() {

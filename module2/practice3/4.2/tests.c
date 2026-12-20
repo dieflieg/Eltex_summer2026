@@ -2,8 +2,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "tests.h"
-
-
 #define MAX_PRIORITY 256
 
 typedef struct Node {
@@ -22,6 +20,8 @@ extern char* dequeue_min_priority(PriorityQueue* queue, unsigned char min_priori
 extern char* dequeue_any(PriorityQueue* queue);
 extern void free_queue(PriorityQueue* queue);
 
+
+// макросы для проверок
 static int tests_passed = 0;
 static int tests_failed = 0;
 static int tests_total = 0;
@@ -65,10 +65,8 @@ static int tests_total = 0;
         } \
     } while(0)
 
-// ==========================================================================
-// ТЕСТ 1: ИНИЦИАЛИЗАЦИЯ И ОЧИСТКА
-// ==========================================================================
 
+// Тест 1: инициализация и очистка
 // Проверяет, что init_queue создаёт пустую очередь,
 // а free_queue корректно освобождает память
 
@@ -103,10 +101,8 @@ static void test_lifecycle() {
     ASSERT_NULL(queue.heads[10], "heads[10] == NULL (после free)");
 }
 
-// ==========================================================================
-// ТЕСТ 2: ДОБАВЛЕНИЕ И FIFO ПОРЯДОК
-// ==========================================================================
 
+// Тест 2: добавление и FIFO порядок
 // Проверяет, что внутри одного приоритета элементы
 // добавляются в конец списка (FIFO)
 
@@ -136,10 +132,8 @@ static void test_enqueue_fifo() {
     free_queue(&queue);
 }
 
-// ==========================================================================
-// ТЕСТ 3: DEQUEUE_ANY (ИЗВЛЕЧЕНИЕ ПО ПРИОРИТЕТУ)
-// ==========================================================================
 
+// Тест 3: DEQUEUE_ANY извлечение по приоритету
 // Проверяет, что dequeue_any возвращает элементы
 // в порядке возрастания приоритета (0 - самый высокий)
 
@@ -192,10 +186,8 @@ static void test_dequeue_any_priority() {
     free_queue(&queue);
 }
 
-// ==========================================================================
-// ТЕСТ 4: DEQUEUE_EXACT И DEQUEUE_MIN_PRIORITY
-// ==========================================================================
 
+// Тест 4: DEQUEUE_EXACT И DEQUEUE_MIN_PRIORITY
 // Проверяет извлечение с точным приоритетом
 // и извлечение с приоритетом >= заданного
 
@@ -216,7 +208,7 @@ static void test_special_dequeue() {
     enqueue(&queue, "Prio 20", 20);
     enqueue(&queue, "Prio 50", 50);
     
-    printf("=== Часть A: dequeue_exact (точный приоритет) ===\n");
+    printf("=== dequeue_exact (точный приоритет) ===\n");
     printf("Извлекаем с приоритетом 5 (должны получить A, потом B):\n\n");
     
     char* msg1 = dequeue_exact(&queue, 5);
@@ -228,26 +220,37 @@ static void test_special_dequeue() {
     char* msg3 = dequeue_exact(&queue, 5);
     ASSERT_NULL(msg3, "exact(5) -> NULL (больше нет)");
     
-    printf("\n=== Часть B: dequeue_min_priority (>= заданного) ===\n");
-    printf("Извлекаем с приоритетом >= 15:\n");
-    printf("  Ищем: 15, 16, ..., 20 (нашли!)\n\n");
-    
+    printf("\n=== dequeue_min_priority (не ниже заданного) ===\n");
+    // (1) Порог 15: ни 20, ни 50 не подходят - оба > 15
+    printf("1. dequeue_min_priority(15) - порог слишком мал:\n");
+    printf("   Ищем среди 0..15. Prio 20 и Prio 50 > 15, не подходят.\n");
     char* msg4 = dequeue_min_priority(&queue, 15);
-    if (msg4) { ASSERT_STR_EQ("Prio 20", msg4, "min_priority(15) -> 20"); free(msg4); }
-    
-    printf("\nИзвлекаем с приоритетом >= 100:\n");
-    printf("  Ищем: 100, 101, ..., 255 (все пустые)\n\n");
-    
+    ASSERT_NULL(msg4, "min_priority(15) -> NULL (ничего <= 15)");
+
+    // (2) Порог 100: подходят оба, но берётся самый важный - 20 (20 < 50)
+    printf("\n2. dequeue_min_priority(100) - 1-й вызов:\n");
+    printf("   Ищем среди 0..100. Подходят оба: 20 и 50.\n");
+    printf("   Берётся самый важный = Prio 20 (20 < 50).\n");
     char* msg5 = dequeue_min_priority(&queue, 100);
-    ASSERT_NULL(msg5, "min_priority(100) -> NULL");
-    
+    if (msg5) { ASSERT_STR_EQ("Prio 20", msg5, "min_priority(100) -> Prio 20"); free(msg5); }
+
+    // (3) Порог 100: остался только 50
+    printf("\n3. dequeue_min_priority(100) - 2-й вызов:\n");
+    printf("   Остался только Prio 50. Он <= 100, подходит.\n");
+    char* msg6 = dequeue_min_priority(&queue, 100);
+    if (msg6) { ASSERT_STR_EQ("Prio 50", msg6, "min_priority(100) -> Prio 50"); free(msg6); }
+
+    // (4) Очередь пуста
+    printf("\n4. dequeue_min_priority(100) - 3-й вызов:\n");
+    printf("   Очередь пуста.\n");
+    char* msg7 = dequeue_min_priority(&queue, 100);
+    ASSERT_NULL(msg7, "min_priority(100) -> NULL (пусто)");
+
     free_queue(&queue);
 }
 
-// ==========================================================================
-// ТЕСТ 5: ИЗВЛЕЧЕНИЕ ИЗ ПУСТОЙ ОЧЕРЕДИ
-// ==========================================================================
 
+// Тест 5: извлечение из пустой очереди
 // Проверяет, что все функции извлечения корректно
 // обрабатывают пустую очередь и возвращают NULL
 
@@ -275,10 +278,8 @@ static void test_empty_queue() {
     free_queue(&queue);
 }
 
-// ==========================================================================
-// ГЛАВНАЯ ФУНКЦИЯ
-// ==========================================================================
 
+// главная функция
 void run_all_tests(void) {
     printf("\n");
     printf("==================================================\n");
